@@ -36,7 +36,8 @@ def check_all(): [check_vendita(s) for s in list(POSIZIONI.keys())];[check_asset
 def recap_2h(): exec("global ULTIMO_RECAP_2H\nif time.time()-ULTIMO_RECAP_2H[0]>=7200:\n ULTIMO_RECAP_2H[0]=time.time()\n pos_txt='\\n'.join([f'- {k}: {v[\"importo\"]}€ da {v[\"prezzo\"]}' for k,v in POSIZIONI.items()]) or 'Nessuna posizione aperta'\n send_telegram(f'📊 RECAP 2 ORE\\n💰 Saldo: {round(ST[\"saldo\"],2)}€\\n📂 Posizioni aperte:\\n{pos_txt}\\n📜 Ultime operazioni:\\n'+'\\n'.join(STORICO[-10:]))")
 def report_21(): exec("ora=datetime.datetime.now();oggi=ora.strftime('%Y-%m-%d')\nif ora.hour==21 and ora.minute<15 and ST['report']!=oggi:\n ST['report']=oggi;send_telegram(f'📊 RECAP GIORNATA - 21:00\\n💰 Saldo: {round(ST[\"saldo\"],2)}€\\n📈 Guadagno oggi: {round(ST[\"saldo\"]-100,2)}€\\n🔢 Operazioni: {ST[\"op\"]}\\n📂 Posizioni aperte: {len(POSIZIONI)}\\n📜 Storico:\\n'+'\\n'.join(STORICO[-20:]))")
 def tick(): check_all();recap_2h();report_21();threading.Timer(120,tick).start()
-def api_stato(): return jsonify({"saldo":round(ST["saldo"],2),"posizioni":POSIZIONI,"storico":STORICO[-15:],"candele_saldo":[],"op":ST["op"]}) if request.args.get("key")==DASH_KEY else (jsonify({"errore":"no"}),401)def home(): return f"Bot attivo - Saldo: {round(ST['saldo'],2)} - Pos: {len(POSIZIONI)}"
+def api_stato(): return jsonify({"saldo":round(ST["saldo"],2),"posizioni":POSIZIONI,"storico":STORICO[-15:],"candele_saldo":[],"op":ST["op"]}) if request.args.get("key")==DASH_KEY else (jsonify({"errore":"no"}),401)
+def home(): return f"Bot attivo - Saldo: {round(ST['saldo'],2)} - Pos: {len(POSIZIONI)}"
 def test(): ok=send_telegram("✅ TEST: Bot con dashboard funziona!");return f"Test: {ok}"
 app.add_url_rule("/","home",home)
 app.add_url_rule("/test","test",test)
