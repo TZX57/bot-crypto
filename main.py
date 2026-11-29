@@ -5,6 +5,7 @@ TOKEN=os.environ.get("TELEGRAM_TOKEN","").strip()
 CHAT_ID="7205695814"
 DASH_KEY=os.environ.get("DASHBOARD_KEY","mia-dashboard-123")
 ST={"saldo":100.0,"op":0,"report":"","saldo_inizio_giornata":100.0}
+ULTIMO_ID=0
 POSIZIONI={}
 STORICO=[]
 SALDO_STORIA=[]
@@ -22,6 +23,7 @@ CRYPTO=["BTCUSDT","ETHUSDT","BNBUSDT","SOLUSDT","XRPUSDT","ADAUSDT","AVAXUSDT","
 AZIONI=["AAPL","AMZN","AMAT"]
 print(f"BOT DASHBOARD AVVIATO - SALDO: {ST['saldo']}",flush=True)
 def send_telegram(text): exec("try:\n r=requests.post(f'https://api.telegram.org/bot{TOKEN}/sendMessage',json={'chat_id':CHAT_ID,'text':text},timeout=15);globals().__setitem__('_OK',r.status_code==200)\nexcept: globals().__setitem__('_OK',False)"); return globals().get('_OK',False)
+def check_cmd(): [ (globals().__setitem__('ULTIMO_ID', u['update_id']), send_telegram("SALDO: "+str(round(ST['saldo'],2))+"E\nPosizioni: "+str(list(POSIZIONI.keys()))+"\nDashboard: https://bot-crypto-5he3.onrender.com/dashboard?key="+DASH_KEY)) if u.get('message',{}).get('text','') in ['/dashboard','/position','/posizioni','/saldo','/start'] else globals().__setitem__('ULTIMO_ID', u['update_id']) for u in requests.get(f"https://api.telegram.org/bot{TOKEN}/getUpdates?offset={ULTIMO_ID+1}&timeout=2").json().get('result',[]) ]
 def rsi_calc(p): d=[p[i]-p[i-1] for i in range(1,len(p))];g=[max(0,x) for x in d];l=[max(0,-x) for x in d];mg=sum(g[-14:])/14;ml=sum(l[-14:])/14;rs=mg/(ml if ml!=0 else 0.01);return 100-(100/(1+rs))
 def get_crypto(s): r=requests.get(f"https://api.binance.com/api/v3/klines?symbol={s}&interval=15m&limit=20",timeout=10);c=[float(x[4]) for x in r.json()];return c[-1],rsi_calc(c),((c[-1]-c[-2])/c[-2]*100),c
 def get_azione(s): r=requests.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{s}?interval=15m&range=1d",headers={"User-Agent":"Mozilla/5.0"},timeout=10);q=r.json()["chart"]["result"][0]["indicators"]["quote"][0]["close"];c=[x for x in q if x is not None];return c[-1],rsi_calc(c),((c[-1]-c[-2])/c[-2]*100),c
@@ -35,7 +37,7 @@ def check_asset(sym,is_crypto): exec("try:\n prezzo,rsi,var,_=get_crypto(sym) if
 def check_all(): [check_vendita(s) for s in list(POSIZIONI.keys())];[check_asset(s,False) for s in AZIONI];[check_asset(s,True) for s in CRYPTO]
 def recap_2h(): exec("global ULTIMO_RECAP_2H\nif time.time()-ULTIMO_RECAP_2H[0]>=7200:\n ULTIMO_RECAP_2H[0]=time.time()\n pos_txt='\\n'.join([f'- {k}: {v[\"importo\"]}€ da {v[\"prezzo\"]}' for k,v in POSIZIONI.items()]) or 'Nessuna posizione aperta'\n send_telegram(f'📊 RECAP 2 ORE\\n💰 Saldo: {round(ST[\"saldo\"],2)}€\\n📂 Posizioni aperte:\\n{pos_txt}\\n📜 Ultime operazioni:\\n'+'\\n'.join(STORICO[-10:]))")
 def report_21(): exec("ora=datetime.datetime.now();oggi=ora.strftime('%Y-%m-%d')\nif ora.hour==21 and ora.minute<15 and ST['report']!=oggi:\n ST['report']=oggi;send_telegram(f'📊 RECAP GIORNATA - 21:00\\n💰 Saldo: {round(ST[\"saldo\"],2)}€\\n📈 Guadagno oggi: {round(ST[\"saldo\"]-100,2)}€\\n🔢 Operazioni: {ST[\"op\"]}\\n📂 Posizioni aperte: {len(POSIZIONI)}\\n📜 Storico:\\n'+'\\n'.join(STORICO[-20:]))")
-def tick(): check_all();recap_2h();report_21();threading.Timer(120,tick).start()
+def tick(): check_all();check_cmd();recap_2h();report_21();threading.Timer(120,tick).start()
 def api_stato(): return jsonify({"saldo":round(ST["saldo"],2),"posizioni":POSIZIONI,"storico":STORICO[-15:],"candele_saldo":[],"op":ST["op"]}) if request.args.get("key")==DASH_KEY else (jsonify({"errore":"no"}),401)
 def home(): return f"Bot attivo - Saldo: {round(ST['saldo'],2)} - Pos: {len(POSIZIONI)}"
 def test(): ok=send_telegram("✅ TEST: Bot con dashboard funziona!");return f"Test: {ok}"
