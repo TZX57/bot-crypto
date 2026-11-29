@@ -42,5 +42,6 @@ def test(): ok=send_telegram("✅ TEST: Bot con dashboard funziona!");return f"T
 app.add_url_rule("/","home",home)
 app.add_url_rule("/test","test",test)
 app.add_url_rule("/api/stato","api_stato",api_stato)
-def dashboard(): return "Non autorizzato" if request.args.get("key")!=DASH_KEY else "<h1>SALDO: "+str(round(ST['saldo'],2))+"E</h1><h2>POSIZIONI: "+str(list(POSIZIONI.keys()))+"</h2><h2>OPERAZIONI:</h2>"+"<br>".join(STORICO[-15:])+f"<br><br>Guadagno oggi: {round(ST['saldo']-100,2)}E"app.add_url_rule("/dashboard","dashboard",dashboard)
+def dashboard(): return "Non autorizzato" if request.args.get("key")!=DASH_KEY else "<h1>SALDO: "+str(round(ST['saldo'],2))+"E</h1><h2>POSIZIONI: "+str(list(POSIZIONI.keys()))+"</h2><h2>OPERAZIONI:</h2>"+"<br>".join(STORICO[-15:])+f"<br><br>Guadagno oggi: {round(ST['saldo']-100,2)}E"
+app.add_url_rule("/dashboard","dashboard",dashboard)
 if __name__=="__main__": threading.Thread(target=lambda:(time.sleep(5),send_telegram("🤖 BOT DASHBOARD ATTIVO - Controllo ogni 2 minuti"),tick()),daemon=True).start();port=int(os.environ.get("PORT",10000));app.run(host="0.0.0.0",port=port)
